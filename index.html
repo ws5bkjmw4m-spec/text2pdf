@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>文字轉 PDF</title>
+<meta name="description" content="把貼上的文字排成 A4 版面並下載成 PDF 的小工具。左邊打字或開啟 .txt、.md 檔，調整字型、字級、行距、邊界、對齊與頁碼，右邊的 A4 紙即時預覽。藍色桌面上放白紙，藍白配色。也叫 text to PDF converter、A4 排版工具。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1626);--ink:light-dark(#0c1c3a,#eaf1ff);--soft:light-dark(#52617d,#a5b4d0);--line:light-dark(#c8d4ea,#31435f);--field:light-dark(#f3f7ff,#17233a);--desk:light-dark(#1a5fe0,#123a8a);--hot:light-dark(#1450c4,#82b1ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{display:grid;grid-template-columns:minmax(330px,5fr) minmax(0,7fr);height:100%}
+#edit{display:flex;flex-direction:column;gap:14px;padding:22px 20px 0;overflow-y:auto}
+h1{margin:0;font-size:34px;line-height:1.05;font-weight:900}
+#say{margin:0;color:var(--soft);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools button,.tools label{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;display:inline-flex;align-items:center;font-size:15px}
+.tools label:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.tools :is(button,label):hover{border-color:var(--hot);color:var(--hot)}
+.tools input{position:absolute;opacity:0;width:1px;height:1px}
+#count{margin-left:auto;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+#text{flex:1 0 260px;width:100%;resize:none;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--field);line-height:1.7}
+#edit.drop #text{border:2px dashed var(--hot)}
+</style>
+<main>
+<section id="edit" aria-label="文字與設定">
+  <h1>文字轉 PDF</h1>
+  <p id="say">現在是範例文字，按「清空」就能貼上你的內容。</p>
+  <div class="tools">
+    <label for="file">開啟文字檔<input id="file" type="file" accept=".txt,.md,.markdown,.csv,.log,text/*"></label>
+    <button id="brk" type="button">插入換頁</button>
+    <button id="clear" type="button">清空</button>
+    <span id="count"></span>
+  </div>
+  <textarea id="text" aria-label="要轉成 PDF 的文字" placeholder="在這裡貼上或輸入文字…" spellcheck="false"></textarea>
+<style>
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+fieldset{border:0;margin:0;padding:0}
+legend,.lab{padding:0;font-size:14px;color:var(--soft);display:flex;justify-content:space-between;width:100%}
+.lab b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:4px}
+.seg label{flex:1;position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:42px;font-size:15px;white-space:nowrap}
+.seg label+label{border-left:1px solid var(--line)}
+.seg :checked+span{background:var(--ink);color:var(--bg);font-weight:500}
+.seg :focus-visible+span{outline:3px solid var(--hot);outline-offset:-3px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot);display:block}
+.ticks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
+.ticks label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:15px}
+.ticks input{width:20px;height:20px;accent-color:var(--hot);margin:0}
+.hint{grid-column:1/-1;margin:0;font-size:13px;color:var(--soft)}
+#bar{position:sticky;bottom:0;margin:0 -20px;padding:12px 20px 14px;background:var(--bg);border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
+#bar .nm{flex:1 1 120px;display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding-right:10px;background:var(--field)}
+#name{flex:1;border:0;background:none;padding:0 4px 0 12px;height:46px;outline-offset:0;border-radius:8px}
+#go{flex:0 0 auto;min-height:48px;padding:0 22px;border:0;border-radius:8px;background:#1a5fe0;color:#fff;font-weight:500;cursor:pointer}
+#go:disabled{opacity:.55;cursor:default}
+#msg{flex:1 0 100%;margin:0;font-size:14px;color:var(--soft)}#msg:empty{display:none}
+</style>
+  <form id="set">
+    <fieldset><legend>字型</legend><div class="seg">
+      <label><input type="radio" name="font" id="f-sans" value="sans" checked><span>黑體</span></label>
+      <label><input type="radio" name="font" id="f-serif" value="serif"><span>明體</span></label></div></fieldset>
+    <fieldset><legend>對齊</legend><div class="seg">
+      <label><input type="radio" name="align" id="a-left" value="left"><span>靠左</span></label>
+      <label><input type="radio" name="align" id="a-full" value="full" checked><span>兩端對齊</span></label></div></fieldset>
+    <div><label class="lab" for="size">字級<b id="size-v"></b></label><input type="range" id="size" min="8" max="24" step="0.5" value="12"></div>
+    <div><label class="lab" for="lead">行距<b id="lead-v"></b></label><input type="range" id="lead" min="1.2" max="2.6" step="0.1" value="1.8"></div>
+    <fieldset style="grid-column:1/-1"><legend>邊界</legend><div class="seg">
+      <label><input type="radio" name="margin" id="m-15" value="15"><span>窄 1.5 cm</span></label>
+      <label><input type="radio" name="margin" id="m-25" value="25" checked><span>標準 2.5 cm</span></label>
+      <label><input type="radio" name="margin" id="m-35" value="35"><span>寬 3.5 cm</span></label></div></fieldset>
+    <div class="ticks">
+      <label><input type="checkbox" id="indent">段落開頭空兩格</label>
+      <label><input type="checkbox" id="num" checked>頁碼</label>
+      <label><input type="checkbox" id="md" checked>套用 Markdown</label>
+    </div>
+    <p class="hint">Markdown 支援 # 標題、- 清單、**粗體**、--- 分隔線。文字只留在你的瀏覽器裡，不會上傳。</p>
+  </form>
+  <div id="bar">
+    <div class="nm"><input id="name" aria-label="檔名" placeholder="檔名"><span>.pdf</span></div>
+    <button id="go" type="button" disabled>下載 PDF</button>
+    <p id="msg" role="status">字型載入中…</p>
+  </div>
+</section>
+<style>
+#desk{background:var(--desk);overflow-y:auto;padding:26px clamp(16px,4vw,56px) 40px;color:#fff}
+#info{margin:0 auto 12px;max-width:760px;font-size:15px;display:flex;justify-content:space-between;gap:12px}
+#pages{display:grid;gap:26px;max-width:760px;margin:auto}
+.page{aspect-ratio:210/297;background:#fff;box-shadow:10px 10px 0 rgb(0 0 0/.22);content-visibility:auto}
+.page svg{display:block;width:100%;height:100%;user-select:text;-webkit-user-select:text}
+.page text{fill:#111;text-rendering:geometricPrecision;white-space:pre}
+#more{margin:20px auto 0;max-width:760px}
+@media(max-width:679px){html,body{height:auto}main{display:block}
+#edit{overflow:visible;padding:20px 16px 0;display:contents}
+#edit>*:not(#bar){margin-inline:16px}#edit>*{margin-bottom:14px}h1{padding-top:20px;font-size:32px}
+#text{height:42vh;min-height:240px;width:calc(100% - 32px);display:block}
+#bar{margin:0;padding-inline:16px;z-index:2}main{display:flex;flex-direction:column}#text{flex:none}
+#desk{order:1;overflow:visible}#bar{order:2}}
+</style>
+<section id="desk" aria-label="A4 預覽">
+  <p id="info"><span>A4 直式，210 × 297 mm</span><span id="pc"></span></p>
+  <div id="pages"><div class="page"></div></div>
+  <p id="more" hidden></p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), W=595.28, H=841.89, MM=72/25.4, BREAK='[換頁]', SHOW=40, KEY='text2pdf-v1';
+const SAMPLE=`# 把文字放上 A4 紙
+
+左邊是你的文字，右邊是印出來的樣子。你改一個字，紙上就跟著改，排到滿意再按「下載 PDF」。
+
+## 可以怎麼用
+
+- 把筆記、文章或對話**直接貼進來**，太長會自動分頁。
+- 中文、English、日本語（ひらがな・漢字）和 emoji 🙂 可以混著寫。
+- 想從新的一頁開始，就把游標放好，按「插入換頁」。
+
+## 關於下載的檔案
+
+PDF 裡的字是真的文字，不是圖片，所以可以選取、複製和搜尋，放大也不會糊。字型會一起包進檔案，換一台電腦打開，看起來還是一樣。`;
+
+/* ---------- 字型 ---------- */
+const fonts={};
+const PIECES={sans:1,serif:2};
+const NAMES={sans:'黑體',serif:'明體'};
+function loadFont(k){
+  return fonts[k]||(fonts[k]=(async()=>{
+    const parts=[]; let n=0; // 字型用 gzip 壓縮，太大的切成兩份，下載後再接起來解壓
+    for(let i=1;i<=PIECES[k];i++){
+      const r=await fetch(`${k}-${i}.bin`); if(!r.ok) throw Error('font '+r.status);
+      const rd=r.body.getReader();
+      for(;;){const{done,value}=await rd.read(); if(done)break; parts.push(value); n+=value.length;
+        if(cfg().font===k) say(`${NAMES[k]}字型載入中，已收到 ${(n/1048576).toFixed(1)} MB`);}
+    }
+    const bytes=new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const face=new FontFace('Pdf-'+k,bytes.slice().buffer); await face.load(); document.fonts.add(face);
+    return {bytes,kit:fontkit.create(bytes),w:new Map()};
+  })().catch(e=>{delete fonts[k];throw e}));
+}
+
+/* ---------- 斷行與分頁（預覽和 PDF 共用同一份結果） ---------- */
+const NOSTART=new Set([...'，。、；：？！,.;:?!)]}」』）】》〉〕｝”’…‥—～·・ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ々％%']);
+const NOEND=new Set([...'「『（【《〈〔｛“‘([{']);
+const splitter=window.Intl&&Intl.Segmenter?new Intl.Segmenter('zh-Hant',{granularity:'grapheme'}):null;
+const clusters=s=>splitter?Array.from(splitter.segment(s),x=>x.segment):[...s];
+const mctx=document.createElement('canvas').getContext('2d');
+const SYS='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","PingFang TC","Microsoft JhengHei",sans-serif';
+function measure(F,s){ // 回傳 {w: 幾個字寬, img: 字型裡沒有、要改用圖片畫}
+  let m=F.w.get(s); if(m) return m;
+  let w=0,img=false;
+  for(const c of s){const p=c.codePointAt(0);
+    if(!F.kit.hasGlyphForCodePoint(p)){img=true;break}
+    w+=F.kit.glyphForCodePoint(p).advanceWidth/F.kit.unitsPerEm;}
+  if(img){mctx.font='100px '+SYS; w=Math.min(4,Math.max(.3,mctx.measureText(s).width/100));}
+  F.w.set(s,m={w,img}); return m;
+}
+const isWord=s=>{const p=s.codePointAt(0);return p>32&&p<0x2000&&!'“”‘’'.includes(s)};
+function tokens(F,str,bold){
+  return clusters(str).map(s=>{const m=measure(F,s);
+    return{s,b:bold,w:m.w,img:m.img,sp:s===' ',word:!m.img&&isWord(s)}});
+}
+function inline(F,s,md,bold){
+  if(!md) return tokens(F,s,bold);
+  const out=[]; s.split(/(\*\*(?=\S)[^*]+?\*\*)/).forEach((t,i)=>{
+    if(t) for(const k of tokens(F,i%2?t.slice(2,-2):t,bold||i%2===1)) out.push(k)});
+  return out;
+}
+function canBreak(a,b){
+  if(b.sp) return false; if(a.sp) return true;
+  if(NOSTART.has(b.s)||NOEND.has(a.s)) return false;
+  if(a.word&&b.word) return '-/'.includes(a.s);
+  return true;
+}
+function wrap(tk,first,rest){ // first / rest：第一行與其餘行可用的字寬
+  const lines=[]; let i=0,max=first;
+  while(i<tk.length){
+    let w=0,j=i,ok=-1;
+    for(;j<tk.length;j++){
+      if(j>i&&canBreak(tk[j-1],tk[j])) ok=j;
+      if(!tk[j].sp&&w+tk[j].w>max+1e-6&&j>i) break;
+      w+=tk[j].w;
+    }
+    const end=j>=tk.length?tk.length:(ok>i?ok:j);
+    let e=end; while(e>i&&tk[e-1].sp) e--;
+    lines.push({t:tk.slice(i,e),last:end>=tk.length});
+    i=end; max=rest;
+  }
+  return lines.length?lines:[{t:[],last:true}];
+}
+function layout(F,c){
+  const m=c.margin*MM, bw=W-2*m, bottom=H-m, pages=[{runs:[],rules:[]}]; let y=m, pg=pages[0];
+  const fresh=()=>{pg={runs:[],rules:[]};pages.push(pg);y=m};
+  const src=c.text.normalize('NFC').replace(/\r\n?/g,'\n').replace(/\t/g,'    ').replace(/[\u200b\u2060\ufeff\u00ad\u0000-\u0009\u000b-\u001f]/g,'').replace(/\u00a0/g,' ');
+  if(!src) return pages;
+  for(const raw of src.split('\n')){
+    if(raw.trim()===BREAK){fresh();continue}
+    let s=raw.replace(/ +$/,''),size=c.size,bold=false,ind=0,hang=0,mark='',pre=0,post=0,h;
+    if(c.md){
+      if(/^ {0,3}(-{3,}|\*{3,}|_{3,})$/.test(s)){
+        const lh=size*c.lead; if(y+lh>bottom) fresh();
+        pg.rules.push({x:m,y:y+lh/2,w:bw}); y+=lh; continue;}
+      if(h=s.match(/^(#{1,6}) +(.*)/)){const n=h[1].length;size*=[1.75,1.4,1.18,1.05,1,1][n-1];bold=true;s=h[2];pre=y>m?size*.35:0;post=size*.2}
+      else if(h=s.match(/^( *)([-*+]|\d{1,3}[.)、]) +(.*)/)){
+        mark=/\d/.test(h[2])?h[2]:'•'; ind=Math.min(4,h[1].length>>1)*1.5; s=h[3];
+        hang=Math.max(1.3,tokens(F,mark,false).reduce((a,t)=>a+t.w,0)+.5);}
+    }
+    const lh=size*(bold?Math.min(c.lead,1.5):c.lead);
+    if(!s&&!mark){ if(y>m||pages.length===1) y+=lh; if(y>bottom) fresh(); continue }
+    const lead2=c.indent&&!bold&&!mark&&!/^[ 　]/.test(s)?2:0, full=(bw/size)-ind-hang;
+    const ls=wrap(inline(F,s,c.md,bold),full-lead2,full);
+    y+=pre; if(bold&&y+lh*ls.length+c.size*c.lead>bottom&&y>m+pre) fresh();
+    ls.forEach((ln,li)=>{
+      if(y+lh>bottom+.01) fresh();
+      const by=y+lh/2+size*.38; let x=m+(ind+hang+(li?0:lead2))*size;
+      if(!li&&mark) pg.runs.push({x:m+ind*size,y:by,s:mark,size,b:false,g:0});
+      const runs=[];
+      for(const t of ln.t){const p=runs[runs.length-1],k=t.word?1:0;
+        if(p&&!t.img&&!p.img&&p.b===t.b&&p.k===k){p.s+=t.s;p.w+=t.w;p.n++}
+        else runs.push({s:t.s,b:t.b,img:t.img,w:t.w,n:1,k});}
+      const gaps=runs.reduce((a,r)=>a+(r.k?1:r.n),0)-1, used=runs.reduce((a,r)=>a+r.w,0)*size;
+      let g=0; if(c.align==='full'&&!ln.last&&!bold&&gaps>0){g=(bw-(x-m)-used)/gaps; if(g<0||g>size*.4) g=0;}
+      for(const r of runs){
+        pg.runs.push({x,y:by,s:r.s,size,b:r.b,img:r.img,w:r.w,g:r.k||r.img?0:g});
+        x+=r.w*size+g*(r.k?1:r.n);}
+      y+=lh;
+    });
+    y+=post;
+  }
+  while(pages.length>1&&!pg.runs.length&&!pg.rules.length&&!src.trimEnd().endsWith(BREAK)){pages.pop();pg=pages[pages.length-1]}
+  return pages;
+}
+
+/* ---------- 預覽 ---------- */
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=n=>+n.toFixed(2);
+function pageNo(F,c,i,n){const s=`${i+1} / ${n}`,w=tokens(F,s,false).reduce((a,t)=>a+t.w,0)*9;return{x:(W-w)/2,y:H-c.margin*MM/2+3,s,size:9,b:false,g:0}}
+function draw(F,c,pages){
+  $('pages').innerHTML=pages.slice(0,SHOW).map((p,i)=>{
+    const rs=c.num?[...p.runs,pageNo(F,c,i,pages.length)]:p.runs;
+    return `<div class="page"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="第 ${i+1} 頁" font-family="Pdf-${c.font},${esc(SYS)}">`+
+      p.rules.map(r=>`<path d="M${R(r.x)} ${R(r.y)}h${R(r.w)}" stroke="#999" stroke-width=".7"/>`).join('')+
+      rs.map(r=>`<text x="${R(r.x)}" y="${R(r.y)}" font-size="${R(r.size)}"${r.g?` letter-spacing="${r.g.toFixed(3)}"`:''}${r.b?` stroke="#111" stroke-width="${R(r.size*.035)}"`:''}>${esc(r.s.replace(/ /g,'\u00a0'))}</text>`).join('')+'</svg></div>'}).join('');
+  $('pc').textContent=`共 ${pages.length} 頁`;
+  $('more').hidden=pages.length<=SHOW;
+  $('more').textContent=`預覽只顯示前 ${SHOW} 頁，下載的 PDF 會有全部 ${pages.length} 頁。`;
+}
+
+/* ---------- 產生 PDF ---------- */
+function picture(s){ // 字型沒有的字（多半是 emoji）用系統字型畫成小圖
+  const k=128,cv=document.createElement('canvas'),x=cv.getContext('2d');
+  x.font=k+'px '+SYS; cv.width=Math.ceil(x.measureText(s).width)||k; cv.height=k*1.3;
+  x.font=k+'px '+SYS; x.fillStyle='#111'; x.fillText(s,0,k); return cv.toDataURL('image/png');
+}
+async function makePdf(c,tick){
+  const L=PDFLib,F=await loadFont(c.font),pages=layout(F,c),doc=await L.PDFDocument.create();
+  doc.registerFontkit(fontkit); doc.setTitle(fileName()); doc.setLanguage('zh-Hant'); doc.setCreator('文字轉 PDF');
+  const font=await doc.embedFont(F.bytes,{subset:true}), pics=new Map();
+  for(let i=0;i<pages.length;i++){
+    const p=pages[i],pp=doc.addPage([W,H]),key=pp.node.newFontDictionary(font.name,font.ref),ops=[];
+    for(const r of p.rules) pp.drawLine({start:{x:r.x,y:H-r.y},end:{x:r.x+r.w,y:H-r.y},thickness:.7,color:L.rgb(.6,.6,.6)});
+    for(const r of c.num?[...p.runs,pageNo(F,c,i,pages.length)]:p.runs){
+      if(r.img){
+        let im=pics.get(r.s); if(!im) pics.set(r.s,im=await doc.embedPng(picture(r.s)));
+        pp.drawImage(im,{x:r.x,y:H-r.y-r.size*.3,width:r.w*r.size,height:r.size*1.3}); continue}
+      ops.push(L.pushGraphicsState(),L.beginText(),L.setFillingRgbColor(.067,.067,.067),L.setFontAndSize(key,r.size));
+      if(r.b) ops.push(L.setStrokingRgbColor(.067,.067,.067),L.setLineWidth(r.size*.035),L.setTextRenderingMode(L.TextRenderingMode.FillAndOutline));
+      if(r.g) ops.push(L.setCharacterSpacing(r.g));
+      ops.push(L.setTextMatrix(1,0,0,1,r.x,H-r.y),L.showText(font.encodeText(r.s)),L.endText(),L.popGraphicsState());
+    }
+    pp.pushOperators(...ops);
+    if(i%5===4){tick(i+1,pages.length);await new Promise(r=>setTimeout(r))}
+  }
+  return doc.save();
+}
+
+/* ---------- 狀態 ---------- */
+const radio=n=>document.querySelector(`input[name=${n}]:checked`).value;
+function cfg(){return{text:$('text').value,name:$('name').value,font:radio('font'),align:radio('align'),margin:+radio('margin'),size:+$('size').value,lead:+$('lead').value,indent:$('indent').checked,num:$('num').checked,md:$('md').checked}}
+function put(s){
+  if(typeof s.text==='string') $('text').value=s.text; if(typeof s.name==='string') $('name').value=s.name;
+  for(const n of['font','align','margin']) for(const e of document.querySelectorAll(`input[name=${n}]`)) if(e.value===String(s[n])) e.checked=true;
+  for(const n of['size','lead']) if(s[n]) $(n).value=s[n];
+  for(const n of['indent','num','md']) if(typeof s[n]==='boolean') $(n).checked=s[n];
+}
+const say=t=>{$('msg').textContent=t};
+function fileName(){
+  const first=$('text').value.split('\n').map(l=>l.replace(/^#+ +|\*\*/g,'').trim()).find(l=>l&&l!==BREAK)||'文字';
+  const clean=s=>[...s.replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim()].slice(0,40).join('');
+  const brief=first.length>24?first.split(/[，。；！？：,;!?]/).find(x=>x.trim())||first:first;
+  return clean($('name').value.trim().replace(/\.pdf$/i,''))||clean(brief)||'文字';
+}
+let timer,seq=0,undo=null,busy=false,ready=false;
+function changed(){
+  const c=cfg();
+  $('size-v').textContent=c.size+' pt'; $('lead-v').textContent=c.lead.toFixed(1)+' 倍';
+  $('count').textContent=[...c.text.replace(/\s/g,'')].length.toLocaleString()+' 字';
+  $('say').hidden=c.text!==SAMPLE; $('name').placeholder=fileName();
+  $('clear').textContent=undo!==null&&!c.text?'復原':'清空';
+  try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}
+  clearTimeout(timer); timer=setTimeout(render,c.text.length>20000?500:120);
+}
+async function render(){
+  const id=++seq,c=cfg(),had=!!fonts[c.font];
+  try{
+    if(!had) $('go').disabled=true;
+    const F=await loadFont(c.font); if(id!==seq) return;
+    if(!ready||!had) say(''); ready=true;
+    draw(F,c,layout(F,c)); $('go').disabled=busy||!c.text.trim();
+  }catch(e){console.error(e); say('字型載入失敗。請檢查網路後重新整理頁面。')}
+}
+function insert(s){const t=$('text');t.focus();t.setRangeText(s,t.selectionStart,t.selectionEnd,'end');changed()}
+async function open(f){
+  if(!f) return;
+  if(f.size>5e6){say('這個檔案超過 5 MB，請先分成幾份。');return}
+  const b=await f.arrayBuffer(); let s;
+  try{s=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{s=new TextDecoder(new Uint8Array(b)[0]===255?'utf-16le':'big5').decode(b)}
+  if(s.includes('\u0000')){say('這不是純文字檔，請改選 .txt 或 .md。');return}
+  $('text').value=s; $('name').value=f.name.replace(/\.[^.]+$/,''); say(`已開啟 ${f.name}`); changed();
+}
+async function download(){
+  if(busy) return; busy=true; $('go').disabled=true; say('正在產生 PDF…');
+  try{
+    const name=fileName()+'.pdf',bytes=await makePdf(cfg(),(a,b)=>say(`正在產生 PDF，第 ${a} / ${b} 頁`));
+    const blob=new Blob([bytes],{type:'application/pdf'}),kb=bytes.length/1024;
+    if(window.claude?.use){
+      const d=await window.claude.use('downloads');
+      if(!d){say('這個畫面不能下載檔案，請改用一般瀏覽器開啟。');return}
+      await d.save({filename:name,data:blob});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+    }
+    say(`已下載 ${name}（${kb<1024?Math.ceil(kb)+' KB':(kb/1024).toFixed(1)+' MB'}）`);
+  }catch(e){
+    console.error(e);
+    say({declined:'已取消下載，要的話再按一次。',rate_limited:'下載視窗已經開著，或剛剛按太多次，請等一下再試。',host_unavailable:'這個 App 不能存檔，請改用瀏覽器或電腦開啟這一頁。',unavailable:'這個畫面不能下載檔案，請改用瀏覽器開啟這一頁。'}[e?.code]||'產生 PDF 時出錯了，請再試一次。');
+  }finally{busy=false;$('go').disabled=!$('text').value.trim()}
+}
+
+$('text').addEventListener('input',()=>{undo=null;changed()});
+$('name').addEventListener('input',changed);
+$('set').addEventListener('input',changed);
+$('set').addEventListener('submit',e=>e.preventDefault());
+$('file').addEventListener('change',e=>{open(e.target.files[0]);e.target.value=''});
+$('brk').addEventListener('click',()=>{const t=$('text'),b=t.value[t.selectionStart-1];insert((t.selectionStart&&b!=='\n'?'\n':'')+BREAK+'\n')});
+$('clear').addEventListener('click',()=>{const t=$('text');if(undo!==null&&!t.value){t.value=undo;undo=null}else{undo=t.value;t.value='';t.focus()}changed()});
+$('go').addEventListener('click',download);
+const ed=$('edit');
+ed.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();ed.classList.add('drop')}});
+ed.addEventListener('dragleave',()=>ed.classList.remove('drop'));
+ed.addEventListener('drop',e=>{ed.classList.remove('drop');if(e.dataTransfer.files[0]){e.preventDefault();open(e.dataTransfer.files[0])}});
+
+function start(d){
+  let s=d&&typeof d.text==='string'?d:null;
+  if(!s) try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  $('text').value=SAMPLE; if(s) put(s); changed();
+}
+const hot=window.claude?.hot; hot?.snapshot?.(cfg);
+if(hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body></html>
